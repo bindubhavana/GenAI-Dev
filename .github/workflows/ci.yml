@@ -1,0 +1,69 @@
+name: GenAI.Dev CI
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - develop
+
+  pull_request:
+    branches:
+      - main
+      - master
+      - develop
+
+jobs:
+
+  backend:
+    name: Backend - .NET Build & Test
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore backend/GenAI.Dev.sln
+
+      - name: Build backend
+        run: dotnet build backend/GenAI.Dev.sln --configuration Release --no-restore
+
+      - name: Run backend tests
+        run: dotnet test backend/GenAI.Dev.sln --configuration Release --no-build
+
+
+  frontend:
+    name: Frontend - Angular Build & Test
+
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend/genai-dev-ui
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/genai-dev-ui/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Angular application
+        run: npm run build
+
+      - name: Run frontend tests
+        run: npm test -- --watch=false
