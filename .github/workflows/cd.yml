@@ -41,6 +41,9 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
+      - name: Create GitHub Pages SPA fallback
+        run: cp frontend/genai-dev-ui/dist/genai-dev-ui/browser/index.html frontend/genai-dev-ui/dist/genai-dev-ui/browser/404.html
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
