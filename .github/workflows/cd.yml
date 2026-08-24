@@ -1,48 +1,51 @@
-name: GenAI.Dev CD
+name: CD - Deploy Angular to GitHub Pages
 
 on:
-  workflow_run:
-    workflows: ["GenAI.Dev CI"]
-    types:
-      - completed
+  push:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+  pages: write
+  id-token: write
 
 jobs:
-  deploy-frontend:
-    name: Deploy Angular to GitHub Pages
+  deploy:
     runs-on: ubuntu-latest
 
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
 
-    defaults:
-      run:
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/genai-dev-ui/package-lock.json
+
+      - name: Install dependencies
         working-directory: frontend/genai-dev-ui
+        run: npm ci
 
-steps:
-  - name: Checkout code
-    uses: actions/checkout@v4
+      - name: Build Angular application
+        working-directory: frontend/genai-dev-ui
+        run: npm run build -- --base-href /GenAI-Dev/
 
-  - name: Setup Node.js
-    uses: actions/setup-node@v4
-    with:
-      node-version: '22'
-      cache: 'npm'
-      cache-dependency-path: frontend/genai-dev-ui/package-lock.json
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
 
-  - name: Install dependencies
-    working-directory: ./frontend/genai-dev-ui
-    run: npm ci
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/genai-dev-ui/dist/genai-dev-ui/browser
 
-  - name: Build Angular application
-    working-directory: ./frontend/genai-dev-ui
-    run: npm run build -- --base-href /GenAI-Dev/
-
-  - name: Deploy to GitHub Pages
-    uses: peaceiris/actions-gh-pages@v4
-    with:
-      github_token: ${{ secrets.GITHUB_TOKEN }}
-      publish_dir: frontend/genai-dev-ui/dist/genai-dev-ui/browser
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
